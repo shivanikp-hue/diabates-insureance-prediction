@@ -1,0 +1,162 @@
+Classification
+
+import pandas as pd
+import numpy as np
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+df = pd.read_csv("/content/diabetes_prediction_dataset.csv")
+
+df = pd.get_dummies(df, drop_first=True)
+
+X = df.drop("diabetes", axis=1)
+y = df["diabetes"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+models = {
+    "Logistic Regresssion": LogisticRegression(),
+    "Random Forest": RandomForestClassifier(),
+    "Gradient Boosting": GradientBoostingClassifier()
+
+}
+
+best_model = None
+best_acc = 0
+
+for name, model in models.items():
+  model.fit(X_train, y_train)
+  pred = model.predict(X_test)
+  acc = accuracy_score(y_test, pred)
+
+  print("\n(name)")
+  print("Accuracy:", acc)
+
+  if acc > best_acc:
+    best_acc = acc
+    best_model = model
+
+final_pred = best_model.predict(X_test)
+
+print("\nBest Model Accuracy:", best_acc)
+print("\nClassification Report:", classification_report(y_test, final_pred))
+print("\nConfusion Matrux:\n", confusion_matrix(y_test, final_pred))
+
+
+
+Regression 
+
+import numpy as np
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor # Changed to Regressor
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, r2_score
+
+df = pd.read_csv("/content/insurance.csv")
+
+X = df.drop("charges", axis=1)
+y = df["charges"]
+
+categorical_cols = ["sex", "smoker", "region"]
+numerical_cols = ["age", "bmi", "children"]
+
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("num", StandardScaler(), numerical_cols),
+        ("cat", OneHotEncoder(), categorical_cols)
+    ]
+)
+
+models = {
+    "Linear Regression": LinearRegression(),
+    "Random Forest":  RandomForestRegressor(n_estimators=200, random_state=42), # Changed to Regressor
+    "Gradient Boosting": GradientBoostingRegressor() # Changed to Regressor
+
+}
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+best_model = None
+best_score = -np.inf # Initialize best_score to negative infinity for R2 score (higher is better)
+
+for names, model in models.items():
+  pipeline = Pipeline(steps=[
+      ("preprocessor", preprocessor),
+      ("model", model)
+  ])
+
+  pipeline.fit(X_train, y_train)
+  pred = pipeline.predict(X_test)
+
+  r2 = r2_score(y_test, pred)
+
+  print(f"\n{names}") # Corrected variable from 'name' to 'names'
+  print("R2 Score:", r2)
+
+  if r2 > best_score:
+    best_score = r2
+    best_model = pipeline
+
+# Calculate final predictions and MAE after the loop for the best model
+final_pred = best_model.predict(X_test)
+print("\nBest Model R2 Score:", best_score)
+print("MAE:",mean_absolute_error(y_test, final_pred))
+
+
+Prediction
+
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.preprocessing import LabelEncoder
+
+df = pd.read_csv("/content/insurance.csv")
+
+le_sex = LabelEncoder()
+le_smoker = LabelEncoder()
+le_region = LabelEncoder()
+
+df['sex'] = le_sex.fit_transform(df['sex'])
+df['smoker'] = le_smoker.fit_transform(df['smoker'])
+df['region'] = le_region.fit_transform(df['region'])
+
+X = df.drop("charges", axis=1)
+y = df["charges"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = GradientBoostingRegressor()
+model.fit(X_train, y_train)
+
+new_patient = pd.DataFrame([[28, 'male', 27.5, 0, 'yes', 'southeast']],
+                            columns=['age','sex','bmi','children', 'smoker','region'])
+
+new_patient['sex'] = le_sex.transform(new_patient['sex'])
+new_patient['smoker'] = le_smoker.transform(new_patient['smoker'])
+new_patient['region'] = le_region.transform(new_patient['region'])
+
+predicted_cost = model.predict(new_patient)
+print("predicted medical insurance:", predicted_cost[0])
+
+
+
